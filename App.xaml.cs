@@ -519,7 +519,9 @@ public partial class App : Application
     /// <summary>The layout, then the profile's color, sound and taskbar settings (worker thread).</summary>
     static ApplyResult ApplyProfileWithExtras(Profile p)
     {
-        var r = DisplayProfiles.Apply(p);
+        // With a sign-in profile set, only that one is saved to the Windows display database, so boot and sign-in always come up in it.
+        var signIn = Settings.SignOutProfileId;
+        var r = DisplayProfiles.Apply(p, saveToDatabase: signIn == null || signIn == p.Id);
         if (r.Status == ApplyStatus.Failed) return r;
         var notes = new List<string>();
         if (p.Colors.Count > 0)
