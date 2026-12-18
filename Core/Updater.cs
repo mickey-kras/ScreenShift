@@ -20,7 +20,7 @@ public sealed record UpdateInfo(Version Version, string Tag, string Notes, strin
 /// </summary>
 public static class Updater
 {
-    public const string Repo = "Simon3Sarkis/ScreenShift";
+    public const string Repo = "mickey-kras/ScreenShift";
     const string LatestApi = $"https://api.github.com/repos/{Repo}/releases/latest";
     public const string ReleasesPage = $"https://github.com/{Repo}/releases";
 

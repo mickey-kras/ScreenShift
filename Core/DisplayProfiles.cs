@@ -185,9 +185,18 @@ public static class DisplayProfiles
         }
 
         // 5) Verify every expected display is now active.
+        // Target IDs of active paths can carry extra high bits (e.g. 0x06001100 for UID 0x1100), so match by device path when there is one.
         var (afterPaths, _) = Query(QDC_ONLY_ACTIVE_PATHS);
         var active = afterPaths.Select(p => (p.targetInfo.adapterId.Value, p.targetInfo.id)).ToHashSet();
-        var notOn = paths.Where(p => !active.Contains((p.targetInfo.adapterId.Value, p.targetInfo.id)))
+        var activeDevs = afterPaths.Select(p => GetTargetName(p.targetInfo.adapterId, p.targetInfo.id).DevicePath)
+                                   .Where(d => d.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var notOn = paths.Where(p =>
+                         {
+                             if (active.Contains((p.targetInfo.adapterId.Value, p.targetInfo.id))) return false;
+                             var dev = GetTargetName(p.targetInfo.adapterId, p.targetInfo.id).DevicePath;
+                             if (dev.Length == 0) dev = monitors.FirstOrDefault(m => m.AdapterLuid == p.targetInfo.adapterId.Value && m.TargetId == p.targetInfo.id)?.DevicePath ?? "";
+                             return dev.Length == 0 || !activeDevs.Contains(dev);
+                         })
                          .Select(p => monitors.FirstOrDefault(m => m.AdapterLuid == p.targetInfo.adapterId.Value && m.TargetId == p.targetInfo.id)?.Name ?? "a display")
                          .ToList();
         if (notOn.Count > 0)

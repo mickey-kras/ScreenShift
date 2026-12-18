@@ -116,6 +116,21 @@
                                 <ColumnDefinition />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource CardIcon}" Text="&#xE8EE;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Cycle backward" />
+                                <TextBlock Style="{StaticResource CardDesc}" Text="Jumps to the previous profile." />
+                            </StackPanel>
+                            <ui:HotkeyBox x:Name="CycleBackKey" Grid.Column="2" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource CardIcon}" Text="&#xE7BA;" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Style="{StaticResource CardTitle}" Text="Emergency: turn on all displays" />

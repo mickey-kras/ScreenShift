@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         AboutText.Text = $"Version {typeof(App).Assembly.GetName().Version?.ToString(3)} · Settings and log: %APPDATA%\\ScreenShift";
 
         SetupKey(CycleKey, App.HkCycle, () => S.CycleHotkey, k => S.CycleHotkey = k);
+        SetupKey(CycleBackKey, App.HkCycleBack, () => S.CycleBackHotkey, k => S.CycleBackHotkey = k);
         SetupKey(EmergencyKey, App.HkEmergency, () => S.EmergencyHotkey, k => S.EmergencyHotkey = k);
         SetupKey(BridgeKey, App.HkBridge, () => S.BridgeToggleHotkey, k => S.BridgeToggleHotkey = k);
         SetupKey(BlackoutKey, App.HkBlackout, () => S.BlackoutHotkey, k => S.BlackoutHotkey = k);
@@ -480,13 +481,14 @@ public partial class MainWindow : Window
             App.Current2.SaveSettings();
             App.Current2.RegisterHotkeys();
             MarkConflicts();
-            if (id >= App.HkProfileBase || id == App.HkCycle) App.Current2.NotifyProfilesChanged();
+            if (id >= App.HkProfileBase || id == App.HkCycle || id == App.HkCycleBack) App.Current2.NotifyProfilesChanged();
         };
     }
 
     static string? FindOwner(Hotkey hk, int exceptId)
     {
         if (exceptId != App.HkCycle && hk.SameAs(S.CycleHotkey)) return "cycling profiles";
+        if (exceptId != App.HkCycleBack && hk.SameAs(S.CycleBackHotkey)) return "cycling profiles backward";
         if (exceptId != App.HkEmergency && hk.SameAs(S.EmergencyHotkey)) return "the emergency action";
         if (exceptId != App.HkBridge && hk.SameAs(S.BridgeToggleHotkey)) return "cursor alignment";
         if (exceptId != App.HkBlackout && hk.SameAs(S.BlackoutHotkey)) return "black out now";

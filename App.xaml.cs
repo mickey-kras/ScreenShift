@@ -10,7 +10,7 @@ namespace ScreenShift;
 
 public partial class App : Application
 {
-    public const int HkCycle = 1, HkBridge = 2, HkEmergency = 3, HkBlackout = 4, HkIdleBlackout = 5, HkTaskbar = 6, HkHdr = 7, HkGameHdr = 8, HkHdrTuning = 9, HkProfileBase = 100;
+    public const int HkCycle = 1, HkBridge = 2, HkEmergency = 3, HkBlackout = 4, HkIdleBlackout = 5, HkTaskbar = 6, HkHdr = 7, HkGameHdr = 8, HkHdrTuning = 9, HkCycleBack = 10, HkProfileBase = 100;
 
     public static AppSettings Settings { get; private set; } = new();
     public static App Current2 => (App)Current;
@@ -359,6 +359,7 @@ public partial class App : Application
     {
         var list = new List<(int, Hotkey)>();
         if (Settings.CycleHotkey != null) list.Add((HkCycle, Settings.CycleHotkey));
+        if (Settings.CycleBackHotkey != null) list.Add((HkCycleBack, Settings.CycleBackHotkey));
         if (Settings.BridgeToggleHotkey != null) list.Add((HkBridge, Settings.BridgeToggleHotkey));
         if (Settings.EmergencyHotkey != null) list.Add((HkEmergency, Settings.EmergencyHotkey));
         if (Settings.BlackoutHotkey != null) list.Add((HkBlackout, Settings.BlackoutHotkey));
@@ -404,6 +405,7 @@ public partial class App : Application
         switch (id)
         {
             case HkCycle: CycleProfile(); break;
+            case HkCycleBack: CycleProfile(-1); break;
             case HkBridge: SetBridge(!Settings.CursorBridge); break;
             case HkEmergency: Emergency(); break;
             case HkBlackout: Engine.ToggleBlackout(); break;
@@ -475,12 +477,13 @@ public partial class App : Application
         OledChanged?.Invoke();
     }
 
-    void CycleProfile()
+    void CycleProfile(int step = 1)
     {
         var ps = Settings.Profiles;
         if (ps.Count == 0) { Osd.Show("No profiles saved yet", Osd.Error); return; }
         int i = ps.FindIndex(p => p.Id == Settings.LastProfileId);
-        _ = ApplyProfile(ps[(i + 1) % ps.Count]);
+        if (i < 0) i = step > 0 ? -1 : 0;
+        _ = ApplyProfile(ps[((i + step) % ps.Count + ps.Count) % ps.Count]);
     }
 
     public Task ApplyProfile(Profile p) => ApplyProfile(p, Settings.ConfirmAfterSwitch);
@@ -564,7 +567,42 @@ public partial class App : Application
                 }
             }
         }
+        foreach (var cmd in p.RunAfter)
+            if (RunHidden(cmd) is { } problem) notes.Add(problem);
         return notes.Count == 0 ? r : r with { Message = r.Message + " (" + string.Join("; ", notes) + ")" };
+    }
+
+    /// <summary>Runs one RunAfter command line through cmd.exe, hidden, waiting up to 30 s. Returns a problem, or null.</summary>
+    static string? RunHidden(string command)
+    {
+        if (string.IsNullOrWhiteSpace(command)) return null;
+        try
+        {
+            // cmd /s /c "<command>": cmd strips just the outer quotes, so quoted paths inside the command survive.
+            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/d /s /c \"{command}\"") { CreateNoWindow = true, UseShellExecute = false };
+            using var proc = System.Diagnostics.Process.Start(psi);
+            if (proc == null) return "couldn't start: " + command;
+            if (!proc.WaitForExit(30_000)) { Log.Write("RunAfter still running after 30 s: " + command); return null; }
+            Log.Write($"RunAfter exit {proc.ExitCode}: {command}");
+            return proc.ExitCode == 0 ? null : $"action failed ({proc.ExitCode})";
+        }
+        catch (Exception ex) { Log.Write("RunAfter failed: " + ex.Message); return "action failed: " + ex.Message; }
+    }
+
+    /// <summary>Windows is signing out, restarting or shutting down: put the sign-in layout in place (layout only, no confirm, no actions).</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        try
+        {
+            var p = Settings.Profiles.FirstOrDefault(x => x.Id == Settings.SignOutProfileId);
+            if (p != null)
+            {
+                var r = DisplayProfiles.Apply(p);
+                Log.Write($"Session ending ({e.ReasonSessionEnding}): sign-in layout '{p.Name}': {r.Status} - {r.Message}");
+            }
+        }
+        catch (Exception ex) { Log.Write("Sign-in layout failed: " + ex.Message); }
+        base.OnSessionEnding(e);
     }
 
     /// <summary>Applies an edited layout from the layout editor, with the usual "keep changes?" safety net.</summary>

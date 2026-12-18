@@ -14,7 +14,7 @@ public partial class App
 {
     const nuint CopyDataTag = 0x53534346;   // "SSCF"
 
-    static readonly string[] Commands = ["--apply", "--cycle", "--hdr", "--game-hdr", "--blackout", "--screens-off", "--emergency", "--brightness", "--taskbar", "--screensaver", "--hdr-tuning", "--hdr-preset", "--hdr-gamma", "--sdr-white", "--oled-text"];
+    static readonly string[] Commands = ["--apply", "--cycle", "--cycle-back", "--save-profile", "--hdr", "--game-hdr", "--blackout", "--screens-off", "--emergency", "--brightness", "--taskbar", "--screensaver", "--hdr-tuning", "--hdr-preset", "--hdr-gamma", "--sdr-white", "--oled-text"];
 
     public static string? CommandOf(string[] args)
     {
@@ -53,6 +53,13 @@ public partial class App
                 _ = ApplyProfile(p);
                 break;
             case "--cycle": CycleProfile(); break;
+            case "--cycle-back": CycleProfile(-1); break;
+            case "--save-profile":
+                if (string.IsNullOrWhiteSpace(arg)) { Osd.Show("--save-profile needs a name", Osd.Error); return; }
+                if (Settings.Profiles.FirstOrDefault(x => x.Name.Equals(arg, StringComparison.OrdinalIgnoreCase)) is { } existing) UpdateProfileFromCurrent(existing);
+                else SaveCurrentAsProfile(arg);
+                Osd.Show($"Saved \"{arg}\"", Osd.Check);
+                break;
             case "--hdr": SetHdrNow(OnOff(Hdr.AnyOn) == true); break;
             case "--game-hdr": SetGameHdr(OnOff(Settings.GameHdr) == true); break;
             case "--taskbar": SetTaskbarAutoHide(OnOff(Taskbar.AutoHide) == true); break;

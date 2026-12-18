@@ -32,7 +32,7 @@ public partial class App
     public List<Hotkey> UsedHotkeys()
     {
         var s = Settings;
-        var all = new List<Hotkey?> { s.BridgeToggleHotkey, s.CycleHotkey, s.EmergencyHotkey, s.BlackoutHotkey, s.IdleBlackoutToggleHotkey,
+        var all = new List<Hotkey?> { s.BridgeToggleHotkey, s.CycleHotkey, s.CycleBackHotkey, s.EmergencyHotkey, s.BlackoutHotkey, s.IdleBlackoutToggleHotkey,
                                       s.TaskbarToggleHotkey, s.HdrHotkey, s.HdrTuningHotkey, s.GameHdrHotkey };
         all.AddRange(s.Profiles.Select(p => p.Hotkey));
         return all.OfType<Hotkey>().ToList();

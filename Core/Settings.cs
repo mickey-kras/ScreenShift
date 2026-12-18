@@ -86,6 +86,8 @@ public sealed class Profile
     public int? SdrWhiteNits { get; set; }
     /// <summary>Optional DDC/CI monitor input switches (device path -> VCP 0x60 input code).</summary>
     public Dictionary<string, int> MonitorInputs { get; set; } = [];
+    /// <summary>Commands run (hidden, in order) after this profile's layout is applied, e.g. lighting scripts.</summary>
+    public List<string> RunAfter { get; set; } = [];
 }
 
 /// <summary>Color output of one screen, set through the graphics driver.</summary>
@@ -145,6 +147,10 @@ public sealed class AppSettings
     public BridgeMode BridgeMode { get; set; } = BridgeMode.Proportional;
     public Hotkey? BridgeToggleHotkey { get; set; }
     public Hotkey? CycleHotkey { get; set; }
+    public Hotkey? CycleBackHotkey { get; set; }
+    /// <summary>Profile applied (layout only, saved to the Windows display database) when Windows signs out, restarts or shuts down,
+    /// so the sign-in screen always comes up in this layout. Null = off.</summary>
+    public string? SignOutProfileId { get; set; }
     public Hotkey? EmergencyHotkey { get; set; } = new() { Modifiers = Win32.MOD_CONTROL | Win32.MOD_ALT | Win32.MOD_SHIFT, Key = 0x24 /* Home */ };
 
     public bool ConfirmAfterSwitch { get; set; } = true;
@@ -195,7 +201,7 @@ public sealed class AppSettings
     // Profile switching
     public bool AutoSwitchOnConnect { get; set; } = true;
 
-    public bool AutoCheckUpdates { get; set; } = true;
+    public bool AutoCheckUpdates { get; set; } = false;   // fork: no auto-updates from upstream
     public DateTime? LastUpdateCheck { get; set; }
     public string? NotifiedVersion { get; set; }
 }
