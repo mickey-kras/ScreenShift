@@ -82,7 +82,8 @@ public static class DisplayProfiles
         return list;
     }
 
-    public static ApplyResult Apply(Profile profile)
+    /// <param name="saveToDatabase">False = apply for this session only, leaving the layout Windows remembers (and shows at sign-in) alone.</param>
+    public static ApplyResult Apply(Profile profile, bool saveToDatabase = true)
     {
         DISPLAYCONFIG_PATH_INFO[] paths;
         DISPLAYCONFIG_MODE_INFO[] modes;
@@ -168,7 +169,7 @@ public static class DisplayProfiles
         // 4) Validate, then apply.
         var status = ApplyStatus.Applied;
         int err = Set(paths, modes, SDC_VALIDATE | SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_ALLOW_CHANGES);
-        if (err == 0) err = Set(paths, modes, ApplyFlags);
+        if (err == 0) err = Set(paths, modes, saveToDatabase ? ApplyFlags : ApplyFlags & ~SDC_SAVE_TO_DATABASE);
         if (err != 0)
         {
             Log.Write($"Exact apply failed ({err}: {new Win32Exception(err).Message}); trying topology-only fallback.");
